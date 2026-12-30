@@ -1,0 +1,10 @@
+# Never bake secrets into the image. The image is public.
+cosign.key
+*.key
+*.pem
+.env
+
+.git
+output
+_build*
+*_chunkah_*

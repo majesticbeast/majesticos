@@ -1,0 +1,4 @@
+# The yak in the top bar
+[org/gnome/shell/extensions/Logo-menu]
+use-custom-icon=true
+custom-icon-path='/usr/share/icons/hicolor/symbolic/apps/majesticos-symbolic.svg'

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">
+<wallpapers>
+  <wallpaper deleted="false">
+    <name>MajesticOS</name>
+    <filename>/usr/share/backgrounds/majesticos/majesticos-light.png</filename>
+    <filename-dark>/usr/share/backgrounds/majesticos/majesticos-dark.png</filename-dark>
+    <options>zoom</options>
+    <pcolor>#BFDDF2</pcolor>
+    <scolor>#11162B</scolor>
+  </wallpaper>
+</wallpapers>
