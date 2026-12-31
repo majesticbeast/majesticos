@@ -8,3 +8,6 @@ secondary-color='#1D2233'
 [org.gnome.desktop.interface]
 accent-color='orange'
 icon-theme='MajesticOS'
+
+[org.gnome.shell]
+always-show-log-out=true
