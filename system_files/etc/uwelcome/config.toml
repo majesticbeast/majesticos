@@ -1,0 +1,33 @@
+version = 1
+color = "auto"
+
+[motd]
+messages = []
+commands = []
+
+[greeting]
+prefix = "󱍢 "
+
+[[commands]]
+cmd = "ujust --choose"
+desc = "cmd_list"
+
+[[commands]]
+cmd = "ujust yak"
+desc = "Admire the yak"
+
+[[commands]]
+cmd = "ujust lab-up"
+desc = "Start a local Kubernetes lab"
+
+[[commands]]
+cmd = "ujust ask-yak"
+desc = "Ask an AI agent about this OS"
+
+[[commands]]
+cmd = "uwelcome toggle"
+desc = "banner_toggle"
+
+[[links]]
+name = "docs"
+url = "https://docs.projectbluefin.io/"

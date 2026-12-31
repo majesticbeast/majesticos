@@ -1,0 +1,3 @@
+[Flatpak Preinstall io.bassi.Amberol]
+Branch=stable
+IsRuntime=false

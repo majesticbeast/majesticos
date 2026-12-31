@@ -5,8 +5,8 @@ You are probably reading this on a running MajesticOS machine, at
 
 ## What this is
 
-A personal, image-based Linux desktop. It is Bluefin DX (`ghcr.io/ublue-os/bluefin-dx:stable`,
-GNOME on Fedora) plus a small custom layer. The whole OS is an OCI image built by
+A personal, image-based Linux desktop. It is Bluefin Dakota (`ghcr.io/projectbluefin/dakota-gaming:stable`,
+based on GNOME OS and the Freedesktop SDK) plus a small custom layer. It is **not** Fedora. The whole OS is an OCI image built by
 GitHub Actions, pushed to GHCR, and booted with `bootc`.
 
 - The exact commit running here: `/usr/share/majesticos/build-info`
@@ -14,7 +14,8 @@ GitHub Actions, pushed to GHCR, and booted with `bootc`.
 
 ## Rules for changing the system
 
-- `/usr` is read-only. Do not suggest `dnf install` on the running system.
+- `/usr` is read-only, and there is no `dnf`, `rpm`, `rpm-ostree` or `apt`. Do not suggest them.
+- SELinux is not in use. Podman is included, Docker is not. The boot loader is systemd-boot.
 - CLI tools go in Homebrew, GUI apps in Flatpak, project tools in `mise` or devcontainers.
 - Only drivers, system services and system config belong in the image. Those are
   changed in the source repo, pushed, built by CI, then applied with
@@ -27,13 +28,22 @@ GitHub Actions, pushed to GHCR, and booted with `bootc`.
 
 | What | Where |
 |---|---|
-| Boot splash | `/usr/share/plymouth/themes/majesticos/`, selected in `/etc/plymouth/plymouthd.conf` |
+| Boot splash | `/usr/share/plymouth/themes/{bgrt,spinner}/`, also appended to the initramfs. See `build_files/make-splash.py` |
 | Wallpaper and orange accent | `/usr/share/glib-2.0/schemas/zz1-majesticos.gschema.override` |
 | Terminal yak | `/usr/share/majesticos/fastfetch/yak.txt`, selected in `/etc/ublue-os/fastfetch.json` |
-| Top bar icon | `/etc/dconf/db/distro.d/99-majesticos` |
+| GNOME Shell theme | `/usr/share/themes/MajesticOS/`, loaded by the user-theme extension |
+| App colours | `/usr/share/majesticos/theme/gtk-4.0.css`, copied to `~/.config/gtk-4.0/gtk.css` at login |
+| Terminal | Ghostty is removed. Ptyxis comes from Flathub, with our palette in `/usr/share/majesticos/theme/majesticos.palette` |
+| Gaming | Steam and the gaming kernel come from Bluefin. Gaming Mode (Gamescope), MangoHud, vkBasalt, InputPlumber and the other launchers are removed in `build_files/build.sh` |
+| Removed Bluefin parts | Tailscale, GSConnect, Incus, Report a Problem and some default Flatpaks. The lists are in `build_files/build.sh` |
+| Logs and music | lnav (Homebrew, run `ujust yak-logs`) and Amberol (Flathub) replace GNOME Logs and Decibels |
+| Folder icons | `/usr/share/icons/MajesticOS/` |
+| Theme switch | `ujust yak-theme on` or `off`, which runs `/usr/libexec/majesticos-theme` |
+| Yak menu in the top bar | Bluefin's Custom Command Menu extension, with our icon set in `/etc/dconf/db/distro.d/99-majesticos` |
 | `ujust` recipes | `/usr/share/ublue-os/just/60-custom.just` |
-| Terminal greeting | `/usr/share/ublue-os/motd/template.md` |
+| Terminal greeting | `/etc/uwelcome/config.toml` |
 | Higher inotify limits for kind | `/usr/lib/sysctl.d/90-majesticos-kind.conf` |
+| `br_netfilter` at boot, for kind | `/usr/lib/modules-load.d/majesticos-kind.conf` |
 | Kubernetes lab config | `/usr/share/majesticos/lab/kind.yaml` |
 | CLI tool list | `/usr/share/ublue-os/homebrew/majesticos.Brewfile` |
 
@@ -41,8 +51,8 @@ Everything else comes from Bluefin: https://docs.projectbluefin.io
 
 ## Known quirks
 
-- `/usr/share/ublue-os/image-info.json` still says `bluefin-dx`. That is deliberate:
-  `ujust rebase-helper` uses it to get back to stock Bluefin. It also means
-  `ujust rebase-helper` and `ujust toggle-devmode` switch *away* from MajesticOS.
-- `ID` in `/usr/lib/os-release` is `bluefin`, also deliberate.
+- If a GNOME app or the Shell looks wrong, try `ujust yak-theme off` and log out and
+  back in. That shows whether the theme is to blame.
+- Never switch between this and anything based on Bluefin Classic or Fedora. It needs a reinstall.
+- `ID` in `/usr/lib/os-release` is `bluefin-dakota` on purpose.
 - The authoritative image name is in `sudo bootc status`.

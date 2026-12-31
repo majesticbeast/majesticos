@@ -3,7 +3,8 @@ picture-uri='file:///usr/share/backgrounds/majesticos/majesticos-light.png'
 picture-uri-dark='file:///usr/share/backgrounds/majesticos/majesticos-dark.png'
 picture-options='zoom'
 primary-color='#BFDDF2'
-secondary-color='#11162B'
+secondary-color='#1D2233'
 
 [org.gnome.desktop.interface]
 accent-color='orange'
+icon-theme='MajesticOS'

@@ -1,0 +1,61 @@
+/* majesticos-theme: managed file. Turn it off with `ujust yak-theme off`.
+ * If you want to edit this file yourself, delete this comment first and
+ * MajesticOS will leave it alone. */
+
+/* Colours only. The accent colour is left to Settings > Appearance. */
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --window-bg-color: #EAF3FA;
+    --window-fg-color: #1D2440;
+    --view-bg-color: #FBFDFF;
+    --view-fg-color: #1D2440;
+    --headerbar-bg-color: #FBFDFF;
+    --headerbar-fg-color: #1D2440;
+    --headerbar-backdrop-color: #EAF3FA;
+    --sidebar-bg-color: #D9E9F6;
+    --sidebar-fg-color: #1D2440;
+    --sidebar-backdrop-color: #E3EEF8;
+    --secondary-sidebar-bg-color: #E3EEF8;
+    --secondary-sidebar-fg-color: #1D2440;
+    --secondary-sidebar-backdrop-color: #EAF3FA;
+    --card-bg-color: #FFFFFF;
+    --card-fg-color: #1D2440;
+    --overview-bg-color: #E3EEF8;
+    --overview-fg-color: #1D2440;
+    --thumbnail-bg-color: #FFFFFF;
+    --thumbnail-fg-color: #1D2440;
+    --dialog-bg-color: #EAF3FA;
+    --dialog-fg-color: #1D2440;
+    --popover-bg-color: #FFFFFF;
+    --popover-fg-color: #1D2440;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --window-bg-color: #22283D;
+    --window-fg-color: #F0F7FC;
+    --view-bg-color: #1E2437;
+    --view-fg-color: #F0F7FC;
+    --headerbar-bg-color: #2A3246;
+    --headerbar-fg-color: #F0F7FC;
+    --headerbar-backdrop-color: #22283D;
+    --sidebar-bg-color: #2A3246;
+    --sidebar-fg-color: #F0F7FC;
+    --sidebar-backdrop-color: #262D41;
+    --secondary-sidebar-bg-color: #262D41;
+    --secondary-sidebar-fg-color: #F0F7FC;
+    --secondary-sidebar-backdrop-color: #232A3F;
+    --card-bg-color: rgb(140 160 214 / 12%);
+    --card-fg-color: #F0F7FC;
+    --overview-bg-color: #262D41;
+    --overview-fg-color: #F0F7FC;
+    --thumbnail-bg-color: #353E5F;
+    --thumbnail-fg-color: #F0F7FC;
+    --dialog-bg-color: #303957;
+    --dialog-fg-color: #F0F7FC;
+    --popover-bg-color: #303957;
+    --popover-fg-color: #F0F7FC;
+  }
+}

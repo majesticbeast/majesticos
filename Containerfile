@@ -6,7 +6,9 @@
 FROM scratch AS ctx
 COPY . /
 
-FROM ghcr.io/ublue-os/bluefin-dx:stable
+# Bluefin (Dakota), gaming edition: GNOME OS based, not Fedora. It adds Steam and a
+# gaming kernel. The rest of its gaming extras are removed in build_files/build.sh
+FROM ghcr.io/projectbluefin/dakota-gaming:stable
 
 ARG GIT_SHA=dev
 ARG IMAGE_OWNER=unknown

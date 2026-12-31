@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Turns the parts of the MajesticOS theme that live in a home folder on or off.
+#   on    apply everything
+#   sync  keep it up to date after an OS update; does nothing once turned off
+#   off   go back to stock GNOME colours
+set -euo pipefail
+
+SRC="${MAJESTICOS_THEME_DIR:-/usr/share/majesticos/theme}"
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+GTK_CSS="${CONFIG}/gtk-4.0/gtk.css"
+PALETTES="${HOME}/.var/app/app.devsuite.Ptyxis/data/app.devsuite.Ptyxis/palettes"
+STATE="${CONFIG}/majesticos/theme"
+MARKER="majesticos-theme: managed file"
+USER_THEME="user-theme@gnome-shell-extensions.gcampax.github.com"
+
+copy_files() {
+    mkdir -p "${GTK_CSS%/*}" "$PALETTES"
+    install -m0644 "${SRC}/majesticos.palette" "$PALETTES/"
+    if [[ -e "$GTK_CSS" ]] && ! grep -q "$MARKER" "$GTK_CSS"; then
+        echo "You have your own ${GTK_CSS}, so app colours were left alone."
+    else
+        # --remove-destination: never write through a symlink into dotfiles
+        cp --remove-destination "${SRC}/gtk-4.0.css" "$GTK_CSS"
+    fi
+}
+
+set_state() {
+    mkdir -p "${STATE%/*}"
+    echo "$1" >"$STATE"
+}
+
+case "${1:-}" in
+on)
+    copy_files
+    set_state on
+    # Flatpak apps cannot see the stylesheet without this
+    flatpak override --user --filesystem=xdg-config/gtk-4.0:ro || true
+    # Clear personal choices so the MajesticOS defaults show through
+    dconf reset /org/gnome/desktop/interface/icon-theme
+    dconf reset /org/gnome/desktop/interface/accent-color
+    dconf reset /org/gnome/desktop/background/picture-uri
+    dconf reset /org/gnome/desktop/background/picture-uri-dark
+    dconf reset /org/gnome/shell/extensions/user-theme/name
+    dconf reset /org/gnome/shell/extensions/dash-to-dock/background-color
+    dconf reset /org/gnome/shell/extensions/dash-to-dock/apply-custom-theme
+    dconf reset /org/gnome/shell/extensions/custom-command-list/menuicon-setting
+    # Extensions are one big list, so add ours without disturbing the others
+    gnome-extensions enable "$USER_THEME" || true
+    echo "Theme on. Log out and back in to see it everywhere."
+    echo "For the terminal, pick the MajesticOS palette in its Preferences once."
+    ;;
+sync)
+    [[ "$(cat "$STATE" 2>/dev/null || echo new)" == off ]] && exit 0
+    if [[ ! -e "$STATE" ]]; then
+        flatpak override --user --filesystem=xdg-config/gtk-4.0:ro || true
+    fi
+    copy_files
+    set_state on
+    ;;
+off)
+    if [[ -e "$GTK_CSS" ]] && grep -q "$MARKER" "$GTK_CSS"; then
+        rm -f "$GTK_CSS"
+    fi
+    set_state off
+    dconf write /org/gnome/shell/extensions/user-theme/name "''"
+    dconf write /org/gnome/desktop/interface/icon-theme "'Adwaita'"
+    echo "Theme off. Log out and back in to see it everywhere."
+    echo "Your wallpaper and accent colour were left as they are."
+    ;;
+*)
+    echo "Usage: ujust yak-theme on|off" >&2
+    exit 1
+    ;;
+esac

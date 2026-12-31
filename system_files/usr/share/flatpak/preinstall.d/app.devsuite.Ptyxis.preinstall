@@ -1,0 +1,3 @@
+[Flatpak Preinstall app.devsuite.Ptyxis]
+Branch=stable
+IsRuntime=false

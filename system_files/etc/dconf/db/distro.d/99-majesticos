@@ -1,4 +1,12 @@
-# The yak in the top bar
-[org/gnome/shell/extensions/Logo-menu]
-use-custom-icon=true
-custom-icon-path='/usr/share/icons/hicolor/symbolic/apps/majesticos-symbolic.svg'
+# The yak menu, left of the workspace dots. Dakota ships the menu itself.
+[org/gnome/shell/extensions/custom-command-list]
+menuicon-setting='majesticos-panel'
+
+# GNOME Shell theme
+[org/gnome/shell/extensions/user-theme]
+name='MajesticOS'
+
+# The dock ignores its colour setting while its built-in theme is on
+[org/gnome/shell/extensions/dash-to-dock]
+apply-custom-theme=false
+background-color='rgb(29,34,51)'

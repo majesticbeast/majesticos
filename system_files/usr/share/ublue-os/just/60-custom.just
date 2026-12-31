@@ -8,6 +8,11 @@ yak:
 yak-info:
     @cat /usr/share/majesticos/build-info
 
+# Turn the desktop theme on or off (on also resets your wallpaper and accent)
+[group('MajesticOS')]
+yak-theme state:
+    @/usr/libexec/majesticos-theme {{ if state == "on" { "on" } else if state == "off" { "off" } else { "help" } }}
+
 # Copy the source of this OS to ~/majesticos-source
 [group('MajesticOS')]
 yak-source:
@@ -21,6 +26,18 @@ yak-source:
     cp -r --no-preserve=ownership /usr/share/majesticos/source "${dest}"
     chmod -R u+w "${dest}"
     echo "Copied to ${dest}"
+
+# Browse the system logs from this boot with lnav (press q to leave)
+[group('MajesticOS')]
+yak-logs:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    lnav="$(command -v lnav || echo /home/linuxbrew/.linuxbrew/bin/lnav)"
+    if [[ ! -x "${lnav}" ]]; then
+        echo "lnav is still being installed in the background. Try again in a few minutes." >&2
+        exit 1
+    fi
+    journalctl --boot --no-pager --output=short-iso | "${lnav}"
 
 # Install Kubernetes and AI command line tools with Homebrew
 [group('MajesticOS')]
@@ -59,20 +76,19 @@ ask-yak:
 lab-up:
     #!/usr/bin/env bash
     set -euo pipefail
+    export KIND_EXPERIMENTAL_PROVIDER=podman
     for tool in kind kubectl; do
         if ! command -v "${tool}" >/dev/null; then
             echo "${tool} is not installed. Run: ujust yak-tools" >&2
             exit 1
         fi
     done
-    if ! docker info >/dev/null 2>&1; then
-        echo "Cannot reach Docker. Run: ujust dx-group, then reboot." >&2
-        exit 1
-    fi
     if kind get clusters 2>/dev/null | grep -qx majestic; then
         echo "The lab is already running."
     else
-        kind create cluster --config /usr/share/majesticos/lab/kind.yaml --wait 120s
+        # Rootless Podman needs its own delegated cgroup for this
+        systemd-run --scope --user --quiet -p Delegate=yes \
+            kind create cluster --config /usr/share/majesticos/lab/kind.yaml --wait 120s
     fi
     kubectl --context kind-majestic get nodes
 
@@ -96,4 +112,4 @@ lab-argocd:
 # Delete the lab cluster and everything in it
 [group('MajesticOS')]
 lab-down:
-    kind delete cluster --name majestic
+    KIND_EXPERIMENTAL_PROVIDER=podman kind delete cluster --name majestic

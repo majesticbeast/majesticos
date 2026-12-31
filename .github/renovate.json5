@@ -14,7 +14,7 @@
     // Track the moving :stable tag, so daily builds pick up upstream fixes
     {
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["ghcr.io/ublue-os/bluefin-dx"],
+      "matchPackageNames": ["ghcr.io/projectbluefin/dakota-gaming"],
       "pinDigests": false
     },
     {
