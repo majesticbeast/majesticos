@@ -54,12 +54,7 @@ fix:
 clean:
     #!/usr/bin/env bash
     set -eoux pipefail
-    touch _build
-    find *_build* -exec rm -rf {} \;
-    rm -f previous.manifest.json
-    rm -f changelog.md
-    rm -f output.env
-    rm -rf output/
+    rm -rf _build* output/
 
 # Sudo Clean Repo
 [group('Utility')]
@@ -169,61 +164,19 @@ verify-base:
     echo "STOP: ${base} has no valid signature from Bluefin. Do not build on it." >&2
     exit 1
 
-# Generate Default Tag
-[group('Utility')]
-generate-default-tag $tag=default_tag:
-    #!/usr/bin/env bash
-    set -eoux pipefail
-
-    echo "${tag}"
-
 # Generate Tags
 [group('Utility')]
-generate-build-tags $target_image=image_name $tag=default_tag:
+generate-build-tags $tag=default_tag:
     #!/usr/bin/env bash
-    set -eoux pipefail
+    set -euo pipefail
 
     DATE=$(date +%Y%m%d)
-    BUILD_TAGS=()
+    BUILD_TAGS=("${tag}" "${DATE}")
     if [[ -z "$(git status -s)" ]]; then
-        GIT_SHA=$(git rev-parse --short HEAD)
-        BUILD_TAGS+=("${tag}-${GIT_SHA}")
-        BUILD_TAGS+=("${tag}-${DATE}-${GIT_SHA}")
-        BUILD_TAGS+=("${DATE}-${GIT_SHA}")
+        BUILD_TAGS+=("${DATE}-$(git rev-parse --short HEAD)")
     fi
 
-    BUILD_TAGS+=("${DATE}")
-    BUILD_TAGS+=("${tag}")
-    BUILD_TAGS+=("${tag}-${DATE}")
-
     echo "${BUILD_TAGS[@]}"
-
-# Tag Images
-[group('Utility')]
-tag-images $target_image=image_name $tag=default_tag tags="":
-    #!/usr/bin/env bash
-    set -eoux pipefail
-
-    # Get Image, and untag
-    IMAGE=$(podman inspect ${target_image}:${tag} | jq -r .[].Id)
-    podman untag ${IMAGE}
-
-    # Tag Image
-    for tag in {{ tags }}; do
-        podman tag $IMAGE "${target_image}:${tag}"
-    done
-
-    # Show Images
-    podman images
-
-# Image Name
-[group('Utility')]
-[private]
-image_name $target_image=image_name:
-    #!/usr/bin/env bash
-    set -eoux pipefail
-
-    echo "${image_name}"
 
 # Command: _rootful_load_image
 # Description: This script checks if the current user is root or running under sudo. If not, it attempts to resolve the image tag using podman inspect.
@@ -348,22 +301,3 @@ format:
     fi
     # Run shfmt on all Bash scripts
     find . -iname "*.sh" -type f -exec shfmt --write "{}" ';'
-
-# Build on this machine and publish to GHCR
-[group('Build Container Image')]
-publish:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    if [[ -n "$(git status --porcelain)" ]]; then
-        echo "Commit your changes first, so the image matches the repo." >&2
-        exit 1
-    fi
-    owner="{{ repo_organization }}"
-    remote="ghcr.io/${owner,,}/{{ image_name }}"
-    gh auth token | podman login ghcr.io -u "${owner}" --password-stdin
-    {{ just_executable() }} verify-base
-    PULL_POLICY=never {{ just_executable() }} build "{{ image_name }}" latest
-    podman push "localhost/{{ image_name }}:latest" "${remote}:$(date +%Y%m%d)"
-    podman push "localhost/{{ image_name }}:latest" "${remote}:latest"
-    git push
-    echo "Published. Get it with: sudo bootc upgrade"

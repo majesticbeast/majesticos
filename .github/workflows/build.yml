@@ -22,7 +22,9 @@ permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Only cancel PR builds. Cancelling a main build between push and sign would
+  # leave an unsigned image on GHCR.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -93,21 +95,29 @@ jobs:
           REGISTRY_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          name="$(just image_name)"
-          tag="$(just generate-default-tag 2>/dev/null)"
+          name="$(just --evaluate image_name)"
+          tag="$(just --evaluate default_tag)"
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${name,,}"
+          read -ra tags <<<"$(just generate-build-tags "${tag}")"
 
           # Cosign and Podman both read this file
           mkdir -p ~/.docker
           printf '%s' "${REGISTRY_TOKEN}" |
             podman login ghcr.io --authfile ~/.docker/config.json -u "${GITHUB_ACTOR}" --password-stdin
 
-          read -ra tags <<<"$(just generate-build-tags "${name}" "${tag}" 2>/dev/null | tr '\n' ' ')"
+          # One signature covers every tag only if they all share one digest
+          digest=""
           for alias in "${tags[@]}"; do
-            podman push --authfile ~/.docker/config.json --digestfile digest \
+            podman push --authfile ~/.docker/config.json --digestfile "${RUNNER_TEMP}/digest" \
               "localhost/${name}:${tag}" "${image}:${alias}"
+            pushed="$(<"${RUNNER_TEMP}/digest")"
+            if [[ -n "${digest}" && "${pushed}" != "${digest}" ]]; then
+              echo "${image}:${alias} got ${pushed}, not ${digest}. Only one would be signed." >&2
+              exit 1
+            fi
+            digest="${pushed}"
           done
-          echo "image=${image}@$(<digest)" >> "${GITHUB_OUTPUT}"
+          echo "image=${image}@${digest}" >> "${GITHUB_OUTPUT}"
 
       - name: Sign image
         env:
@@ -119,3 +129,9 @@ jobs:
         run: |
           cosign sign -y --new-bundle-format=false --use-signing-config=false \
             --key env://COSIGN_PRIVATE_KEY "${IMAGE}"
+
+      - name: Check the signature
+        env:
+          IMAGE: ${{ steps.push.outputs.image }}
+        # Catches SIGNING_SECRET and the committed cosign.pub drifting apart
+        run: cosign verify --new-bundle-format=false --key cosign.pub "${IMAGE}" >/dev/null

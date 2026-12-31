@@ -7,4 +7,3 @@ cosign.key
 .git
 output
 _build*
-*_chunkah_*
