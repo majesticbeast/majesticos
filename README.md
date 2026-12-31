@@ -65,7 +65,15 @@ sudo bootc switch ghcr.io/majesticbeast/majesticos:latest
 systemctl reboot
 ```
 
-After the first boot:
+After the first boot, turn on signature checks. The first switch could not check
+anything, because the key only arrives with MajesticOS. From now on, updates that
+were not signed by this repo's CI are refused:
+
+```bash
+sudo bootc switch --enforce-container-sigpolicy ghcr.io/majesticbeast/majesticos:latest
+```
+
+Then:
 
 ```bash
 ujust yak-tools      # kubectl, helm, k9s, kind, kubectx, goose, mise

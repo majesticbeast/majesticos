@@ -39,6 +39,7 @@ GitHub Actions, pushed to GHCR, and booted with `bootc`.
 | Logs and music | lnav (Homebrew, run `ujust yak-logs`) and Amberol (Flathub) replace GNOME Logs and Decibels |
 | fish | `/usr/bin/fish`, version pinned in `build_files/build.sh`. Bash is still the login shell and hands terminals to fish in `/usr/share/majesticos/start-fish.sh` |
 | CI security | `.github/workflows/build.yml` has its rules at the top. `just verify-base` checks Bluefin's signature before each build |
+| Signed updates only | `/usr/lib/pki/containers/majesticos.pub` (from `cosign.pub`), a rule in `/etc/containers/policy.json` and `/etc/containers/registries.d/majesticos.yaml`, all written by `build_files/build.sh` |
 | Folder icons | `/usr/share/icons/MajesticOS/` |
 | Theme switch | `ujust yak-theme on` or `off`, which runs `/usr/libexec/majesticos-theme` |
 | Yak menu in the top bar | Bluefin's Custom Command Menu extension, with our icon set in `/etc/dconf/db/distro.d/99-majesticos` |

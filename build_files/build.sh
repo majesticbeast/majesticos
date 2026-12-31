@@ -157,6 +157,24 @@ set_os_release BUG_REPORT_URL "https://github.com/${IMAGE_OWNER}/majesticos/issu
 # Login screen
 install -m0644 /ctx/assets/lockup-dark.svg /usr/share/pixmaps/bluefin-gdm-wordmark.svg
 
+# Only accept updates signed with our key. CI signs with SIGNING_SECRET, and
+# cosign.pub is its other half. Without this rule the policy's catch-all
+# accepts any image from our repo, signed or not.
+OUR_IMAGE="ghcr.io/${IMAGE_OWNER,,}/majesticos"
+OUR_KEY=/usr/lib/pki/containers/majesticos.pub
+POLICY=/etc/containers/policy.json
+install -Dm0644 /ctx/cosign.pub "$OUR_KEY"
+cat >/etc/containers/registries.d/majesticos.yaml <<EOF
+docker:
+  ${OUR_IMAGE}:
+    use-sigstore-attachments: true
+EOF
+jq --arg image "$OUR_IMAGE" --arg key "$OUR_KEY" \
+    '.transports.docker[$image] = [{type: "sigstoreSigned", keyPath: $key, signedIdentity: {type: "matchRepository"}}]' \
+    "$POLICY" >/tmp/policy.json
+install -m0644 /tmp/policy.json "$POLICY"
+jq -e --arg image "$OUR_IMAGE" '.transports.docker[$image][0].type == "sigstoreSigned"' "$POLICY" >/dev/null
+
 ### 4. Fish ###################################################################
 # The fish project's own standalone build. To update it, change both lines. The
 # checksum comes from: curl -L <the address below> | sha256sum
