@@ -130,6 +130,7 @@ Not covered: older GTK 3 apps, Qt apps, browsers, mouse cursors, and the code ar
 | CLI tools that install themselves | `system_files/usr/share/ublue-os/homebrew/preinstall.d/majesticos.Brewfile` |
 | CLI tools for `ujust yak-tools` | `system_files/usr/share/ublue-os/homebrew/majesticos.Brewfile` |
 | Any file on the system | Add it under `system_files/`, at the path it should have |
+| The fish version | `FISH_VERSION` and `FISH_SHA256` in `build_files/build.sh` |
 | Commands | `system_files/usr/share/ublue-os/just/60-custom.just` |
 | What the AI agent knows | `AGENTS.md` |
 | Artwork | `assets/` has the SVG sources. After changing the boot splash, run `build_files/make-splash.py` |

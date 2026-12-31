@@ -6,6 +6,9 @@
 
   "rebaseWhen": "never",
 
+  // Bad releases are usually caught within days, so never take one on day one
+  "minimumReleaseAge": "7 days",
+
   "packageRules": [
     {
       "automerge": true,

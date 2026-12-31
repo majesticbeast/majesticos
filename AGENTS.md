@@ -37,6 +37,8 @@ GitHub Actions, pushed to GHCR, and booted with `bootc`.
 | Gaming | Steam and the gaming kernel come from Bluefin. Gaming Mode (Gamescope), MangoHud, vkBasalt, InputPlumber and the other launchers are removed in `build_files/build.sh` |
 | Removed Bluefin parts | Tailscale, GSConnect, Incus, Report a Problem and some default Flatpaks. The lists are in `build_files/build.sh` |
 | Logs and music | lnav (Homebrew, run `ujust yak-logs`) and Amberol (Flathub) replace GNOME Logs and Decibels |
+| fish | `/usr/bin/fish`, version pinned in `build_files/build.sh`. Bash is still the login shell and hands terminals to fish in `/usr/share/majesticos/start-fish.sh` |
+| CI security | `.github/workflows/build.yml` has its rules at the top. `just verify-base` checks Bluefin's signature before each build |
 | Folder icons | `/usr/share/icons/MajesticOS/` |
 | Theme switch | `ujust yak-theme on` or `off`, which runs `/usr/libexec/majesticos-theme` |
 | Yak menu in the top bar | Bluefin's Custom Command Menu extension, with our icon set in `/etc/dconf/db/distro.d/99-majesticos` |

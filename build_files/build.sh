@@ -157,7 +157,35 @@ set_os_release BUG_REPORT_URL "https://github.com/${IMAGE_OWNER}/majesticos/issu
 # Login screen
 install -m0644 /ctx/assets/lockup-dark.svg /usr/share/pixmaps/bluefin-gdm-wordmark.svg
 
-### 4. The OS that knows itself ###############################################
+### 4. Fish ###################################################################
+# The fish project's own standalone build. To update it, change both lines. The
+# checksum comes from: curl -L <the address below> | sha256sum
+FISH_VERSION=4.9.3
+FISH_SHA256=8f643d10ad1abb0ef7072764c01ceb5cf61b2d373fda400cf60f0bad69b7e095
+curl --fail --location --silent --show-error --retry 3 --output /tmp/fish.tar.xz \
+    "https://github.com/fish-shell/fish-shell/releases/download/${FISH_VERSION}/fish-${FISH_VERSION}-linux-x86_64.tar.xz"
+echo "${FISH_SHA256}  /tmp/fish.tar.xz" | sha256sum -c -
+tar -xJf /tmp/fish.tar.xz -C /tmp fish
+install -m0755 /tmp/fish /usr/bin/fish
+/usr/bin/fish --version
+grep -qx /usr/bin/fish /etc/shells 2>/dev/null || echo /usr/bin/fish >>/etc/shells
+
+# Open terminals in fish, see system_files/usr/share/majesticos/start-fish.sh
+cat >>/etc/bashrc <<'EOF'
+
+# MajesticOS: open terminals in fish
+. /usr/share/majesticos/start-fish.sh
+EOF
+# Check that bash really reads it, as a login shell and as a normal one
+for flags in -xic -xlic; do
+    TRACE="$(HOME=/etc/skel bash "$flags" true 2>&1 </dev/null || true)"
+    [[ "$TRACE" == *start-fish.sh* ]] || {
+        echo "bash ${flags} does not read start-fish.sh, so terminals would not open in fish." >&2
+        exit 1
+    }
+done
+
+### 5. The OS that knows itself ###############################################
 mkdir -p "$SHARE/source"
 cp -a /ctx/. "$SHARE/source/"
 install -m0644 /ctx/AGENTS.md "$SHARE/AGENTS.md"
@@ -167,7 +195,7 @@ commit=${GIT_SHA}
 built=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 EOF
 
-### 5. Desktop defaults #######################################################
+### 6. Desktop defaults #######################################################
 # Extensions are a single list, so change Bluefin's instead of replacing it. More than
 # one file sets that list and the last one wins, so change all of them.
 USER_THEME="user-theme@gnome-shell-extensions.gcampax.github.com"
@@ -191,7 +219,7 @@ for theme in hicolor MajesticOS; do
         rm -f "/usr/share/icons/${theme}/icon-theme.cache"
 done
 
-### 6. Boot splash ############################################################
+### 7. Boot splash ############################################################
 # See build_files/make-splash.py for how this works. Nothing that was in the
 # boot image is changed or removed.
 IMAGES=(/usr/lib/modules/*/initramfs.img)

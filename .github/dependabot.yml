@@ -9,3 +9,6 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # Bad releases are usually caught within days, so never take one on day one
+    cooldown:
+      default-days: 7

@@ -136,69 +136,38 @@ build $target_image=image_name $tag=default_tag:
     LABELS+=("--label" "org.opencontainers.image.vendor={{ repo_organization }}")
 
     # This actually builds the image!
-    PODMAN_BUILD_ARGS=("${BUILD_ARGS[@]}" "${LABELS[@]}" --pull=newer --tag "${target_image}:${tag}" --file Containerfile)
+    PODMAN_BUILD_ARGS=("${BUILD_ARGS[@]}" "${LABELS[@]}" --pull="${PULL_POLICY:-newer}" --tag "${target_image}:${tag}" --file Containerfile)
 
     podman build "${PODMAN_BUILD_ARGS[@]}" .
 
-# Split the image for smaller updates (New)!
-rechunk $target_image=image_name $tag=default_tag:
+# Check that the base image was really built and signed by Bluefin's release workflow
+[group('Build')]
+verify-base:
     #!/usr/bin/env bash
+    set -euo pipefail
+    base="$(awk '/^FROM ghcr.io/ {print $2; exit}' Containerfile)"
+    if ! command -v cosign >/dev/null; then
+        echo "This needs Cosign. Get it with: brew install cosign" >&2
+        exit 1
+    fi
+    podman pull --quiet "${base}"
 
-    set -xeuo pipefail
-
-    # TODO: pin chunkah image to hash once mature enough
-    # You may run into space issues on github runners as we are making a
-    # complete copy of the image, which likely has no shared layers, unless your
-    # base image is also using chunkah
-    CHUNKAH_CONFIG_FILE="$(mktemp)"
-
-    # You may omit the current directory here if you are confident that you
-    # won't run out of space on /tmp for your image
-    CHUNKAH_OUTPUT_DIR="$(mktemp -d ./"${target_image}"_chunkah_XXXXXX)"
-
-    trap 'rm -f "${CHUNKAH_CONFIG_FILE}"; rm -rf "${CHUNKAH_OUTPUT_DIR}"' EXIT
-    podman inspect "${target_image}:${tag}" > "${CHUNKAH_CONFIG_FILE}"
-
-    podman run --rm \
-      --mount=type=image,src="${target_image}:${tag}",target=/chunkah \
-      -v "${CHUNKAH_CONFIG_FILE}:/chunkah-config.json:ro,Z" \
-      -v "${CHUNKAH_OUTPUT_DIR}:/run/out:Z" \
-      quay.io/coreos/chunkah:latest \
-      build \
-      --verbose \
-      --compressed \
-      --max-layers 128 \
-      --prune /sysroot/ \
-      --label ostree.commit- --label ostree.final-diffid- \
-      --config /chunkah-config.json \
-      --output oci:/run/out/chunked
-
-    CHUNKED_IMAGE="$(podman pull "oci:${CHUNKAH_OUTPUT_DIR}/chunked")"
-    podman tag "${CHUNKED_IMAGE}" "${target_image}:${tag}"
-
-# Split the image for smaller updates (Classical)!
-ostree-rechunk $target_image=image_name $tag=default_tag:
-    #!/usr/bin/env bash
-
-    set -xeuo pipefail
-
-    # Use the already-built local image to avoid pulling from a remote registry
-    RPM_OSTREE_CHUNKER_IMAGE="localhost/${target_image}:${tag}"
-
-    GRAPHROOT="$(podman info --format '{{ '{{.Store.GraphRoot}}' }}')"
-
-    podman run --rm --pull=never --privileged \
-      --mount=type=image,src="${target_image}:${tag}",target=/rpm-ostree \
-      --mount=type=bind,src=${GRAPHROOT},target=/run/host-container-storage,rw \
-      --mount=type=tmpfs,target=/run/rpm-ostree-storage \
-      --entrypoint /usr/bin/rpm-ostree \
-      "${RPM_OSTREE_CHUNKER_IMAGE}" \
-      compose build-chunked-oci \
-      --max-layers 127 \
-      --format-version=2 \
-      --bootc \
-      --rootfs /rpm-ostree \
-      --output "containers-storage:[overlay@/run/host-container-storage+/run/rpm-ostree-storage]localhost/${target_image}:${tag}"
+    # Check the exact image that was pulled, not whatever the tag points to later
+    identity='^https://github\.com/projectbluefin/dakota/\.github/workflows/publish\.yml@refs/heads/(testing|gh-readonly-queue/testing/.+)$'
+    issuer=https://token.actions.githubusercontent.com
+    mapfile -t digests < <(podman image inspect --format '{{ '{{range .RepoDigests}}{{println .}}{{end}}' }}' "${base}" | grep "^${base%:*}@sha256:")
+    for image in "${digests[@]}"; do
+        for format in true false; do
+            if cosign verify --new-bundle-format="${format}" \
+                --certificate-identity-regexp "${identity}" \
+                --certificate-oidc-issuer "${issuer}" "${image}" >/dev/null; then
+                echo "Verified: Bluefin built and signed ${image}"
+                exit 0
+            fi
+        done
+    done
+    echo "STOP: ${base} has no valid signature from Bluefin. Do not build on it." >&2
+    exit 1
 
 # Generate Default Tag
 [group('Utility')]
@@ -392,8 +361,8 @@ publish:
     owner="{{ repo_organization }}"
     remote="ghcr.io/${owner,,}/{{ image_name }}"
     gh auth token | podman login ghcr.io -u "${owner}" --password-stdin
-    podman pull "$(awk '/^FROM ghcr.io/ {print $2; exit}' Containerfile)"
-    {{ just_executable() }} build "{{ image_name }}" latest
+    {{ just_executable() }} verify-base
+    PULL_POLICY=never {{ just_executable() }} build "{{ image_name }}" latest
     podman push "localhost/{{ image_name }}:latest" "${remote}:$(date +%Y%m%d)"
     podman push "localhost/{{ image_name }}:latest" "${remote}:latest"
     git push
